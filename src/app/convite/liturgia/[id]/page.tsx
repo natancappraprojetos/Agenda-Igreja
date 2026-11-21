@@ -8,7 +8,11 @@ import { formatTime } from '@/lib/utils/liturgy-calculator';
 
 function isCongregationalPraise(title: string): boolean {
   const t = (title || '').toLowerCase();
-  return t.includes('congregaciona') || t.includes('momento de louvor') || t.includes('cânticos') || t.includes('canticos');
+  return t.includes('congregaciona') || 
+         t.includes('momento de louvor') || 
+         t.includes('louvor inicial') || 
+         t.includes('cânticos') || 
+         t.includes('canticos');
 }
 
 function isFinalPraise(title: string): boolean {

@@ -125,7 +125,11 @@ function formatName(name: string): string {
 
 function isCongregationalPraise(title: string): boolean {
   const t = (title || '').toLowerCase();
-  return t.includes('congregaciona') || t.includes('momento de louvor') || t.includes('cânticos') || t.includes('canticos');
+  return t.includes('congregaciona') || 
+         t.includes('momento de louvor') || 
+         t.includes('louvor inicial') || 
+         t.includes('cânticos') || 
+         t.includes('canticos');
 }
 
 function isFinalPraise(title: string): boolean {
@@ -435,6 +439,7 @@ export default function LiturgyBuilderPage() {
                     songs: parsed.songs.length > 0 ? parsed.songs : ['', '']
                   };
                   isList = true;
+                  textNotes = '';
                 } else if (parsed.type === 'offering' || parsed.diacono1 !== undefined || parsed.oracao !== undefined) {
                   isOffering = true;
                   offeringData = {
@@ -447,6 +452,10 @@ export default function LiturgyBuilderPage() {
               } catch (e) { }
             } else if (isCongregationalPraise(t)) {
               isList = true;
+              if (textNotes.trim()) {
+                listData.songs = [textNotes.trim()];
+                textNotes = '';
+              }
             } else if (isOfferingItem(t)) {
               isOffering = true;
               offeringData = {
@@ -571,7 +580,7 @@ export default function LiturgyBuilderPage() {
         { emoji: '🎼', title: 'Momento de Louvor', duration: 8, person: ev.worship_leader, is_list: true },
         { emoji: '🙏', title: 'Oração Inicial', duration: 5, person: null },
         { emoji: '🎁', title: 'Sorteio', duration: 5, person: null },
-        { emoji: '🎼', title: 'Louvor Inicial', duration: 4, person: ev.worship_leader },
+        { emoji: '🎼', title: 'Louvor Inicial', duration: 4, person: ev.worship_leader, is_list: true },
         { emoji: '🎤', title: 'Música Especial', duration: 5, person: findPerson(['Solo', 'Cantor', 'Cantor(a) Solo']) },
         { emoji: '📖', title: 'Pregação', duration: 30, person: findPerson(['Pregador', 'Sermão', 'Pregação']) || ev.preacher },
         { emoji: '🎤', title: 'Música Especial (Apelo)', duration: 5, person: findPerson(['Solo', 'Cantor', 'Cantor(a) Solo']) },
@@ -623,7 +632,7 @@ export default function LiturgyBuilderPage() {
         { emoji: '🙏', title: 'Oração Inicial', duration: 5, person: null },
         { emoji: '🙏', title: 'Pedidos e agradecimentos', duration: 15, person: null },
         { emoji: '💰', title: 'Momento Fidelidade / Ofertas', duration: 5, person: findPerson(['Oferta']) },
-        { emoji: '🎼', title: 'Louvor Inicial', duration: 4, person: ev.worship_leader },
+        { emoji: '🎼', title: 'Louvor Inicial', duration: 4, person: ev.worship_leader, is_list: true },
         { emoji: '📖', title: 'Pregação', duration: 30, person: findPerson(['Pregador', 'Sermão', 'Pregação']) || ev.preacher },
         { emoji: '🎼', title: 'Louvor Final', duration: 3, person: findPerson(['Solo', 'Cantor', 'Cantor(a) Solo']) || ev.worship_leader },
         { emoji: '🙏', title: 'Oração Final', duration: 3, person: findPerson(['Pregador', 'Sermão', 'Pregação']) || ev.preacher },
@@ -635,7 +644,7 @@ export default function LiturgyBuilderPage() {
         { emoji: '🎼', title: 'Momento de Louvor', duration: 8, person: ev.worship_leader, is_list: true },
         { emoji: '🙏', title: 'Oração Inicial', duration: 5, person: null },
         { emoji: '💰', title: 'Momento Fidelidade / Ofertas', duration: 5, person: findPerson(['Oferta']) },
-        { emoji: '🎼', title: 'Louvor Inicial', duration: 4, person: ev.worship_leader },
+        { emoji: '🎼', title: 'Louvor Inicial', duration: 4, person: ev.worship_leader, is_list: true },
         { emoji: '🎤', title: 'Música Especial', duration: 5, person: findPerson(['Solo', 'Cantor', 'Cantor(a) Solo']) },
         { emoji: '📖', title: 'Pregação', duration: 30, person: findPerson(['Pregador', 'Sermão', 'Pregação']) || ev.preacher },
         { emoji: '🎼', title: 'Louvor Final', duration: 4, person: findPerson(['Solo', 'Cantor', 'Cantor(a) Solo']) || ev.worship_leader },
@@ -880,11 +889,19 @@ export default function LiturgyBuilderPage() {
     const newItems = [...items];
     const current = newItems[index];
     const nextIsList = !current.is_list;
+    let initialSongs = current.list_data?.songs?.length ? current.list_data.songs : ['', ''];
+    if (nextIsList && current.notes?.trim() && (!current.list_data?.songs || !current.list_data.songs.some(s => s.trim()))) {
+      initialSongs = [current.notes.trim()];
+    }
+    if (nextIsList && isFinalPraise(current.title) && initialSongs.length > 1) {
+      initialSongs = [initialSongs[0] || ''];
+    }
     newItems[index] = {
       ...current,
       is_list: nextIsList,
+      notes: nextIsList ? '' : current.notes,
       list_data: nextIsList
-        ? (current.list_data?.songs?.length ? current.list_data : { leader: current.person_name || '', singers: '', songs: ['', ''] })
+        ? { leader: current.list_data?.leader || current.person_name || '', singers: current.list_data?.singers || '', songs: initialSongs }
         : current.list_data
     };
     setItems(newItems);
@@ -1704,7 +1721,9 @@ export default function LiturgyBuilderPage() {
 
           {/* Items Container */}
           <div style={{ columnCount: isTwoColumns ? 2 : 1, columnGap: '16px' }}>
-            {items.map((item, idx) => (
+            {items.map((item, idx) => {
+              const isMusical = isMusicalItem(item.title);
+              return (
               <div key={item.id || idx} style={{ display: 'flex', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '10px 16px', gap: '16px', breakInside: 'avoid', pageBreakInside: 'avoid', marginBottom: '8px' }}>
 
                 <div style={{ fontWeight: 800, fontSize: '17px', width: '50px', color: '#4f46e5', flexShrink: 0, display: 'flex', alignItems: 'center' }}>
@@ -1720,7 +1739,7 @@ export default function LiturgyBuilderPage() {
                     <div style={{ fontSize: '14px', color: '#475569', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       💰 <span style={{ fontWeight: 600 }}>{formatOfferingNames(item.offering_data)}</span>
                     </div>
-                  ) : item.is_list && item.list_data && (item.list_data.songs?.some(s => s && s.trim()) || item.list_data.leader || item.list_data.singers) ? (
+                  ) : (item.is_list || isMusical) && item.list_data && (item.list_data.songs?.some(s => s && s.trim()) || item.list_data.leader || item.list_data.singers) ? (
                     <div style={{ marginTop: '6px', background: '#ffffff', padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                       <div style={{ fontSize: '13px', color: '#475569', fontWeight: 700, marginBottom: '2px' }}>
                         🎤 {formatPraiseTeam(item.list_data.leader, item.list_data.singers) || 'Equipe'}:
@@ -1731,16 +1750,32 @@ export default function LiturgyBuilderPage() {
                         ))}
                       </ul>
                     </div>
+                  ) : isMusical && (item.person_name || item.notes) ? (
+                    <div style={{ marginTop: '6px', background: '#ffffff', padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                      {item.person_name && (
+                        <div style={{ fontSize: '13px', color: '#475569', fontWeight: 700, marginBottom: item.notes ? '2px' : 0 }}>
+                          🎤 {formatName(item.person_name)}:
+                        </div>
+                      )}
+                      {item.notes && (
+                        <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13px', color: '#334155' }}>
+                          <li style={{ marginBottom: '2px' }}>{item.notes}</li>
+                        </ul>
+                      )}
+                    </div>
                   ) : (
                     item.person_name && <div style={{ fontSize: '14px', color: '#475569', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>👤 <span style={{ fontWeight: 600 }}>{formatName(item.person_name)}</span></div>
                   )}
 
-                  {item.notes && <div style={{ fontSize: '13px', color: '#64748b', marginTop: '6px', fontStyle: 'italic' }}>📌 {item.notes}</div>}
+                  {!item.is_list && !isMusical && !item.is_offering && item.notes && (
+                    <div style={{ fontSize: '13px', color: '#64748b', marginTop: '6px', fontStyle: 'italic' }}>📌 {item.notes}</div>
+                  )}
                 </div>
 
                 <div style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 700, alignSelf: 'flex-start', paddingTop: '4px' }}>{item.duration_minutes}m</div>
               </div>
-            ))}
+            );
+            })}
           </div>
         </div>
       )}
