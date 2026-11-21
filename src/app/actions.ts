@@ -158,14 +158,24 @@ export async function updateLiturgyItemPublic(itemId: string, payload: {
     (payload.leader && payload.leader.trim()) ||
     (payload.songs && payload.songs.length > 0)
   ) {
-    const parts = [];
-    if (payload.leader && payload.leader.trim()) parts.push(`Responsável: ${payload.leader.trim()}`);
-    if (payload.singers && payload.singers.trim()) parts.push(`Cantores: ${payload.singers.trim()}`);
-    const combined = parts.join(' | ');
+    const l = (payload.leader || '').trim();
+    const s = (payload.singers || '').trim();
+    let combined = '';
+    if (l && s) {
+      if (l.toLowerCase() === s.toLowerCase()) {
+        combined = l;
+      } else {
+        combined = `Responsável: ${l} | Cantores: ${s}`;
+      }
+    } else if (l) {
+      combined = l;
+    } else if (s) {
+      combined = s.toLowerCase().startsWith('cantor') || s.toLowerCase().startsWith('equipe') ? s : `Cantores: ${s}`;
+    }
 
     finalNotes = JSON.stringify({
-      leader: (payload.leader || '').trim(),
-      singers: (payload.singers || '').trim(),
+      leader: l,
+      singers: s,
       combined_singers: combined,
       songs: payload.songs || []
     });

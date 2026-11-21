@@ -175,14 +175,28 @@ function isSaturdayEvent(eventDate?: string, eventTitle?: string): boolean {
 }
 
 function formatPraiseTeam(leader?: string, singers?: string): string {
-  const parts = [];
-  if (leader && leader.trim()) {
-    parts.push(`Responsável: ${formatName(leader.trim())}`);
+  const cleanLeader = leader ? formatName(leader.trim()) : '';
+  const cleanSingers = singers ? singers.trim() : '';
+
+  if (cleanLeader && cleanSingers) {
+    if (cleanLeader.toLowerCase() === cleanSingers.toLowerCase()) {
+      return cleanLeader;
+    }
+    return `Responsável: ${cleanLeader} | Cantores: ${cleanSingers}`;
   }
-  if (singers && singers.trim()) {
-    parts.push(`Cantores: ${singers.trim()}`);
+
+  if (cleanLeader) {
+    return cleanLeader;
   }
-  return parts.join(' | ');
+
+  if (cleanSingers) {
+    if (cleanSingers.toLowerCase().startsWith('cantor') || cleanSingers.toLowerCase().startsWith('equipe')) {
+      return cleanSingers;
+    }
+    return `Cantores: ${cleanSingers}`;
+  }
+
+  return '';
 }
 
 function parsePraiseTeam(rawSingers?: string, rawLeader?: string): { leader: string; singers: string } {
@@ -190,7 +204,7 @@ function parsePraiseTeam(rawSingers?: string, rawLeader?: string): { leader: str
   let singers = (rawSingers || '').trim();
 
   if (!leader && singers) {
-    if (singers.includes('Responsável:') || singers.includes('Equipe:') || singers.includes('Cantores:')) {
+    if (singers.includes('|') || /^(respons[aá]vel|equipe|cantores|vocal):/i.test(singers)) {
       const segments = singers.split('|').map(s => s.trim());
       let parsedLeader = '';
       let parsedSingers = '';
@@ -207,8 +221,8 @@ function parsePraiseTeam(rawSingers?: string, rawLeader?: string): { leader: str
       }
       leader = parsedLeader;
       singers = parsedSingers;
-    } else if (singers.toLowerCase().startsWith('responsável:')) {
-      leader = singers.replace(/^respons[aá]vel:\s*/i, '').trim();
+    } else {
+      leader = singers;
       singers = '';
     }
   }
