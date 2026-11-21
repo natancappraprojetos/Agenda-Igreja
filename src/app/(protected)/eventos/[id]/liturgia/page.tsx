@@ -290,7 +290,7 @@ export const isItemPending = (item: LocalLiturgyItem, isSaturday: boolean = fals
       if (isSaturday) {
         return !off.diacono1?.trim() && !off.diacono2?.trim() && !off.oracao?.trim();
       } else {
-        return !off.diacono1?.trim() && !off.oracao?.trim() && !item.person_name?.trim();
+        return !off.diacono1?.trim() && !off.diacono2?.trim() && !off.oracao?.trim() && !item.person_name?.trim();
       }
     }
   }
@@ -1413,7 +1413,7 @@ export default function LiturgyBuilderPage() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px', backgroundColor: 'var(--background-secondary)', borderRadius: 'var(--radius-md)', border: isPending ? '1px solid var(--danger-light, #fca5a5)' : '1px solid var(--border)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
                         <label style={{ fontSize: '0.82rem', fontWeight: 700, color: isPending ? 'var(--danger-dark, #b91c1c)' : 'var(--text)' }}>
-                          💰 {isSaturday ? 'Escala de Ofertas do Sábado (2 Diáconos + Oração)' : 'Escala de Ofertas'}
+                          💰 {isSaturday ? 'Escala de Ofertas do Sábado (2 Diáconos + Oração)' : 'Escala de Ofertas (1 ou 2 Diáconos + Oração)'}
                         </label>
                         {item.id && (
                           <button
@@ -1435,78 +1435,47 @@ export default function LiturgyBuilderPage() {
                         )}
                       </div>
 
-                      {isSaturday ? (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
-                          <div>
-                            <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '3px' }}>
-                              Diácono 1 (Recolhe ofertas):
-                            </label>
-                            <input
-                              type="text"
-                              list="church-members-list"
-                              className="form-input form-input-sm"
-                              placeholder="Nome do Diácono 1..."
-                              value={item.offering_data?.diacono1 || ''}
-                              onChange={(e) => handleUpdateOffering(idx, 'diacono1', e.target.value)}
-                            />
-                          </div>
-                          <div>
-                            <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '3px' }}>
-                              Diácono 2 (Recolhe ofertas):
-                            </label>
-                            <input
-                              type="text"
-                              list="church-members-list"
-                              className="form-input form-input-sm"
-                              placeholder="Nome do Diácono 2..."
-                              value={item.offering_data?.diacono2 || ''}
-                              onChange={(e) => handleUpdateOffering(idx, 'diacono2', e.target.value)}
-                            />
-                          </div>
-                          <div>
-                            <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '3px' }}>
-                              Oração das Ofertas:
-                            </label>
-                            <input
-                              type="text"
-                              list="church-members-list"
-                              className="form-input form-input-sm"
-                              placeholder="Quem vai orar..."
-                              value={item.offering_data?.oracao || ''}
-                              onChange={(e) => handleUpdateOffering(idx, 'oracao', e.target.value)}
-                            />
-                          </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
+                        <div>
+                          <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '3px' }}>
+                            {isSaturday ? 'Diácono 1 (Recolhe ofertas):' : 'Diácono 1 / Responsável:'}
+                          </label>
+                          <input
+                            type="text"
+                            list="church-members-list"
+                            className="form-input form-input-sm"
+                            placeholder={isSaturday ? 'Nome do Diácono 1...' : 'Quem vai recolher (Diácono 1)...'}
+                            value={item.offering_data?.diacono1 || ''}
+                            onChange={(e) => handleUpdateOffering(idx, 'diacono1', e.target.value)}
+                          />
                         </div>
-                      ) : (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '8px' }}>
-                          <div>
-                            <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '3px' }}>
-                              Diácono / Recolhe ofertas:
-                            </label>
-                            <input
-                              type="text"
-                              list="church-members-list"
-                              className="form-input form-input-sm"
-                              placeholder="Quem vai recolher..."
-                              value={item.offering_data?.diacono1 || ''}
-                              onChange={(e) => handleUpdateOffering(idx, 'diacono1', e.target.value)}
-                            />
-                          </div>
-                          <div>
-                            <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '3px' }}>
-                              Oração das Ofertas (opcional):
-                            </label>
-                            <input
-                              type="text"
-                              list="church-members-list"
-                              className="form-input form-input-sm"
-                              placeholder="Quem vai orar..."
-                              value={item.offering_data?.oracao || ''}
-                              onChange={(e) => handleUpdateOffering(idx, 'oracao', e.target.value)}
-                            />
-                          </div>
+                        <div>
+                          <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '3px' }}>
+                            {isSaturday ? 'Diácono 2 (Recolhe ofertas):' : 'Diácono 2 (opcional):'}
+                          </label>
+                          <input
+                            type="text"
+                            list="church-members-list"
+                            className="form-input form-input-sm"
+                            placeholder={isSaturday ? 'Nome do Diácono 2...' : 'Segundo diácono (opcional)...'}
+                            value={item.offering_data?.diacono2 || ''}
+                            onChange={(e) => handleUpdateOffering(idx, 'diacono2', e.target.value)}
+                          />
                         </div>
-                      )}
+                        <div>
+                          <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '3px' }}>
+                            Oração das Ofertas (opcional):
+                          </label>
+                          <input
+                            type="text"
+                            list="church-members-list"
+                            className="form-input form-input-sm"
+                            placeholder="Quem vai orar..."
+                            value={item.offering_data?.oracao || ''}
+                            onChange={(e) => handleUpdateOffering(idx, 'oracao', e.target.value)}
+                          />
+                        </div>
+                      </div>
                     </div>
                   ) : !item.is_list ? (
                     <div style={{ display: 'flex', gap: 'var(--space-2)', flexDirection: 'column' }}>

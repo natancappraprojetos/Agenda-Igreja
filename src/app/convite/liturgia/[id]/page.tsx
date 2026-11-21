@@ -479,7 +479,7 @@ export default function LiturgyInvitePage() {
             return;
           }
         } else {
-          if (!diacono1.trim() && !oracao.trim()) {
+          if (!diacono1.trim() && !diacono2.trim() && !oracao.trim()) {
             alert('Por favor, informe quem fará o recolhimento das ofertas ou a oração.');
             setSaving(false);
             return;
