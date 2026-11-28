@@ -1164,6 +1164,10 @@ export default function LiturgyBuilderPage() {
   };
 
   const handleDownloadImage = async () => {
+    // Salva automaticamente as alterações no banco para garantir que nada se perca ao baixar a imagem
+    if (liturgyId) {
+      saveToDb(liturgyId, items);
+    }
     setIsGeneratingImage(true);
     setTimeout(async () => {
       const el = document.getElementById('liturgia-print-view');
