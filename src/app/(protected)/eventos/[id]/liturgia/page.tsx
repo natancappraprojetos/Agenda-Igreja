@@ -1169,7 +1169,7 @@ export default function LiturgyBuilderPage() {
       const el = document.getElementById('liturgia-print-view');
       if (el) {
         try {
-          const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff', logging: false });
+          const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true });
           const image = canvas.toDataURL('image/png', 1.0);
           const link = document.createElement('a');
           link.download = `Liturgia_${event?.title || 'Culto'}_${formatDateShort(event?.date || new Date()).replace(/\//g, '-')}.png`;
@@ -1181,7 +1181,7 @@ export default function LiturgyBuilderPage() {
         }
       }
       setIsGeneratingImage(false);
-    }, 150);
+    }, 200);
   };
 
   if (loading || !event) {
@@ -1734,63 +1734,133 @@ export default function LiturgyBuilderPage() {
           </div>
 
           {/* Items Container */}
-          <div style={{ columnCount: isTwoColumns ? 2 : 1, columnGap: '16px' }}>
-            {items.map((item, idx) => {
+          {(() => {
+            const renderItemCard = (item: LocalLiturgyItem, idx: number) => {
               const isMusical = isMusicalItem(item.title);
               return (
-              <div key={item.id || idx} style={{ display: 'flex', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '10px 16px', gap: '16px', breakInside: 'avoid', pageBreakInside: 'avoid', marginBottom: '8px' }}>
+                <div
+                  key={item.id || idx}
+                  style={{
+                    display: 'flex',
+                    background: '#f8fafc',
+                    borderRadius: '12px',
+                    border: '1px solid #e2e8f0',
+                    padding: '10px 14px',
+                    gap: '12px',
+                    alignItems: 'flex-start',
+                    boxSizing: 'border-box'
+                  }}
+                >
+                  <div
+                    style={{
+                      fontWeight: 800,
+                      fontSize: '16px',
+                      width: '52px',
+                      minWidth: '52px',
+                      color: '#4f46e5',
+                      flexShrink: 0,
+                      paddingTop: '1px'
+                    }}
+                  >
+                    {formatTime(item.calculated_time)}
+                  </div>
 
-                <div style={{ fontWeight: 800, fontSize: '17px', width: '50px', color: '#4f46e5', flexShrink: 0, display: 'flex', alignItems: 'center' }}>
-                  {formatTime(item.calculated_time)}
-                </div>
+                  <div style={{ width: '2px', background: '#cbd5e1', borderRadius: '2px', alignSelf: 'stretch', minHeight: '22px' }}></div>
 
-                <div style={{ width: '2px', background: '#cbd5e1', borderRadius: '2px' }}></div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 'bold', fontSize: '16px', color: '#0f172a' }}>{item.title}</div>
 
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 'bold', fontSize: '17px', color: '#0f172a' }}>{item.title}</div>
-
-                  {(item.is_offering || isOfferingItem(item.title)) && item.offering_data && formatOfferingNames(item.offering_data) ? (
-                    <div style={{ fontSize: '14px', color: '#475569', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      💰 <span style={{ fontWeight: 600 }}>{formatOfferingNames(item.offering_data)}</span>
-                    </div>
-                  ) : (item.is_list || isMusical) && item.list_data && (item.list_data.songs?.some(s => s && s.trim()) || item.list_data.leader || item.list_data.singers) ? (
-                    <div style={{ marginTop: '6px', background: '#ffffff', padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                      <div style={{ fontSize: '13px', color: '#475569', fontWeight: 700, marginBottom: '2px' }}>
-                        🎤 {formatPraiseTeam(item.list_data.leader, item.list_data.singers) || 'Equipe'}:
+                    {(item.is_offering || isOfferingItem(item.title)) && item.offering_data && formatOfferingNames(item.offering_data) ? (
+                      <div style={{ fontSize: '13px', color: '#475569', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        💰 <span style={{ fontWeight: 600 }}>{formatOfferingNames(item.offering_data)}</span>
                       </div>
-                      <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13px', color: '#334155' }}>
-                        {item.list_data.songs.filter(s => s && s.trim()).map((song, i) => (
-                          <li key={i} style={{ marginBottom: '2px' }}>{song}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : isMusical && (item.person_name || item.notes) ? (
-                    <div style={{ marginTop: '6px', background: '#ffffff', padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                      {item.person_name && (
-                        <div style={{ fontSize: '13px', color: '#475569', fontWeight: 700, marginBottom: item.notes ? '2px' : 0 }}>
-                          🎤 {formatName(item.person_name)}:
+                    ) : (item.is_list || isMusical) && item.list_data && (item.list_data.songs?.some(s => s && s.trim()) || item.list_data.leader || item.list_data.singers) ? (
+                      <div style={{ marginTop: '6px', background: '#ffffff', padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                        <div style={{ fontSize: '13px', color: '#475569', fontWeight: 700, marginBottom: '2px' }}>
+                          🎤 {formatPraiseTeam(item.list_data.leader, item.list_data.singers) || 'Equipe'}:
                         </div>
-                      )}
-                      {item.notes && (
                         <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13px', color: '#334155' }}>
-                          <li style={{ marginBottom: '2px' }}>{item.notes}</li>
+                          {item.list_data.songs.filter(s => s && s.trim()).map((song, i) => (
+                            <li key={i} style={{ marginBottom: '2px' }}>{song}</li>
+                          ))}
                         </ul>
-                      )}
-                    </div>
-                  ) : (
-                    item.person_name && <div style={{ fontSize: '14px', color: '#475569', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>👤 <span style={{ fontWeight: 600 }}>{formatName(item.person_name)}</span></div>
-                  )}
+                      </div>
+                    ) : isMusical && (item.person_name || item.notes) ? (
+                      <div style={{ marginTop: '6px', background: '#ffffff', padding: '8px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                        {item.person_name && (
+                          <div style={{ fontSize: '13px', color: '#475569', fontWeight: 700, marginBottom: item.notes ? '2px' : 0 }}>
+                            🎤 {formatName(item.person_name)}:
+                          </div>
+                        )}
+                        {item.notes && (
+                          <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13px', color: '#334155' }}>
+                            <li style={{ marginBottom: '2px' }}>{item.notes}</li>
+                          </ul>
+                        )}
+                      </div>
+                    ) : (
+                      item.person_name && <div style={{ fontSize: '14px', color: '#475569', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>👤 <span style={{ fontWeight: 600 }}>{formatName(item.person_name)}</span></div>
+                    )}
 
-                  {!item.is_list && !isMusical && !item.is_offering && item.notes && (
-                    <div style={{ fontSize: '13px', color: '#64748b', marginTop: '6px', fontStyle: 'italic' }}>📌 {item.notes}</div>
-                  )}
+                    {!item.is_list && !isMusical && !item.is_offering && item.notes && (
+                      <div style={{ fontSize: '13px', color: '#64748b', marginTop: '6px', fontStyle: 'italic' }}>📌 {item.notes}</div>
+                    )}
+                  </div>
+
+                  <div style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 700, alignSelf: 'flex-start', paddingTop: '2px', flexShrink: 0, marginLeft: '6px' }}>{item.duration_minutes}m</div>
                 </div>
+              );
+            };
 
-                <div style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 700, alignSelf: 'flex-start', paddingTop: '4px' }}>{item.duration_minutes}m</div>
+            if (!isTwoColumns) {
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {items.map((item, idx) => renderItemCard(item, idx))}
+                </div>
+              );
+            }
+
+            // Calculate optimal split index to balance visual height between the two columns
+            const weights = items.map(item => {
+              let w = 1;
+              if ((item.is_list || isMusicalItem(item.title)) && item.list_data?.songs && item.list_data.songs.length > 0) {
+                w += item.list_data.songs.filter(s => s && s.trim()).length * 0.45;
+              }
+              if ((item.is_offering || isOfferingItem(item.title)) && item.offering_data && (item.offering_data.diacono1 || item.offering_data.oracao)) {
+                w += 0.4;
+              }
+              if (item.notes) {
+                w += 0.3;
+              }
+              return w;
+            });
+            const totalWeight = weights.reduce((a, b) => a + b, 0);
+            let current = 0;
+            let splitIndex = Math.ceil(items.length / 2);
+            let minDiff = Infinity;
+            for (let i = 0; i < items.length; i++) {
+              current += weights[i];
+              const diff = Math.abs(current - (totalWeight - current));
+              if (diff < minDiff) {
+                minDiff = diff;
+                splitIndex = i + 1;
+              }
+            }
+
+            const col1 = items.slice(0, splitIndex);
+            const col2 = items.slice(splitIndex);
+
+            return (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', alignItems: 'start' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {col1.map((item, idx) => renderItemCard(item, idx))}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {col2.map((item, idx) => renderItemCard(item, splitIndex + idx))}
+                </div>
               </div>
             );
-            })}
-          </div>
+          })()}
         </div>
       )}
 
