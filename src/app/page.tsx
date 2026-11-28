@@ -53,6 +53,19 @@ export default function AgendaPage() {
   }, [roles, selectedMinistry]);
 
   useEffect(() => {
+    // Keep-alive silencioso em segundo plano para manter o Supabase ativo
+    try {
+      const lastPing = localStorage.getItem('last_keepalive_ping');
+      const now = Date.now();
+      // Dispara no máximo uma vez a cada 24h por dispositivo para manter o banco ativo
+      if (!lastPing || now - parseInt(lastPing, 10) > 24 * 60 * 60 * 1000) {
+        localStorage.setItem('last_keepalive_ping', now.toString());
+        fetch('/api/cron/keepalive').catch(() => {});
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
     if (user) {
       const fetchLookups = async () => {
         const [locs, types] = await Promise.all([
